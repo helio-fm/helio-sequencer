@@ -32,6 +32,7 @@ public:
 
     void loadRegions() override;
     void loadSamples(AudioFormatManager &formatManager) override;
+    static void cleanupSoundFontCache();
 
     int getNumPresets() const override;
     String getPresetName(int whichPreset) const override;

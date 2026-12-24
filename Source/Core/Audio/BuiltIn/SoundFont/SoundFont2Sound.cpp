@@ -867,6 +867,36 @@ Optional<RIFFChunk> SoundFont2Reader::seekToSampleSection()
     return chunk;
 }
 
+using SoundFontCache =
+    FlatHashMap<String, WeakReference<SharedAudioSampleBuffer>, StringHash>;
+
+SoundFontCache &getSoundFontCache()
+{
+    static SoundFontCache cache;
+    return cache;
+}
+
+void cleanupCache()
+{
+    auto &cache = getSoundFontCache();
+    for (auto it = cache.begin(); it != cache.end();)
+    {
+        if (it->second.get() == nullptr)
+        {
+            it = cache.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+void SoundFont2Sound::cleanupSoundFontCache()
+{
+    cleanupCache();
+}
+
 SharedAudioSampleBuffer::Ptr SoundFont2Reader::readSamples()
 {
     const auto samplesChunk = this->seekToSampleSection();
@@ -874,6 +904,20 @@ SharedAudioSampleBuffer::Ptr SoundFont2Reader::readSamples()
     {
         jassertfalse;
         return nullptr;
+    }
+
+    const auto key = this->sf2Sound.file.getFullPathName();
+
+    auto &cache = getSoundFontCache();
+    cleanupCache();
+
+    const auto buf = cache.find(key);
+    if (buf != cache.end())
+    {
+        if (auto *buffer = buf->second.get())
+        {
+            return SharedAudioSampleBuffer::Ptr(buffer);
+        }
     }
 
     const int numSamples = (int)samplesChunk->size / sizeof(short);
@@ -908,6 +952,7 @@ SharedAudioSampleBuffer::Ptr SoundFont2Reader::readSamples()
         samplesLeft -= samplesToRead;
     }
 
+    cache[key] = WeakReference<SharedAudioSampleBuffer>(sampleBuffer.get());
     return sampleBuffer;
 }
 
