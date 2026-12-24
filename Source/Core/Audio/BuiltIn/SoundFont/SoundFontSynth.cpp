@@ -701,7 +701,7 @@ void SoundFontSynth::initSynth(const Parameters &parameters)
     }
 
     this->clearSounds();
-    SoundFont2Sound::collectUnusedSampleBuffers();
+    SoundFont2Sound::cleanupSoundFontCache();
 
     AudioFormatManager audioFormatManager;
     audioFormatManager.registerBasicFormats();

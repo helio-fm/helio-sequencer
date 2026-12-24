@@ -867,9 +867,6 @@ Optional<RIFFChunk> SoundFont2Reader::seekToSampleSection()
     return chunk;
 }
 
-namespace
-{
-
 using SoundFontCache =
     FlatHashMap<String, WeakReference<SharedAudioSampleBuffer>, StringHash>;
 
@@ -879,7 +876,7 @@ SoundFontCache &getSoundFontCache()
     return cache;
 }
 
-void cleanupSoundFontCache()
+void cleanupCache()
 {
     auto &cache = getSoundFontCache();
     for (auto it = cache.begin(); it != cache.end();)
@@ -895,6 +892,9 @@ void cleanupSoundFontCache()
     }
 }
 
+void SoundFont2Sound::cleanupSoundFontCache()
+{
+    cleanupCache();
 }
 
 SharedAudioSampleBuffer::Ptr SoundFont2Reader::readSamples()
@@ -909,7 +909,7 @@ SharedAudioSampleBuffer::Ptr SoundFont2Reader::readSamples()
     const auto key = this->sf2Sound.file.getFullPathName();
 
     auto &cache = getSoundFontCache();
-    cleanupSoundFontCache();
+    cleanupCache();
 
     const auto buf = cache.find(key);
     if (buf != cache.end())
@@ -1124,11 +1124,6 @@ void SoundFont2Reader::addGeneratorToRegion(sf2word genOper, SF2::genAmountType 
 SoundFont2Sound::SoundFont2Sound(const File &file) : SoundFontSound(file) {}
 
 SoundFont2Sound::~SoundFont2Sound() = default;
-
-void SoundFont2Sound::collectUnusedSampleBuffers()
-{
-    cleanupSoundFontCache();
-}
 
 class PresetComparator final
 {
